@@ -1,0 +1,24 @@
+require('dotenv').config();
+if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET missing in .env');
+const express = require('express'), cors = require('cors'), helmet = require('helmet'), rate = require('express-rate-limit');
+const app = express();
+app.use(helmet());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: '100kb' }));
+app.use(require('./middleware/sanitize'));
+app.use('/api', rate({ windowMs: 60 * 1000, max: 300 }));
+app.use('/api/auth/login', rate({ windowMs: 15 * 60 * 1000, max: 20, message: { message: 'Too many login attempts' } }));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/employees', require('./routes/employees'));
+app.use('/api/attendance', require('./routes/attendance'));
+app.use('/api/leaves', require('./routes/leaves'));
+app.use('/api/payroll', require('./routes/payroll'));
+app.use('/api/dashboard', require('./routes/dashboard'));
+app.use('/api/reports', require('./routes/reports'));
+app.use((req, res) => res.status(404).json({ message: 'Not found' }));
+app.use((e, req, res, next) => {
+  if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Record already exists' });
+  if (!e.status) console.error(e);
+  res.status(e.status || 500).json({ message: e.status ? e.message : 'Server error' });
+});
+app.listen(process.env.PORT || 5000, () => console.log('API running'));
