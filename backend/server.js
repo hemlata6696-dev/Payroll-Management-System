@@ -2,6 +2,7 @@ require('dotenv').config();
 if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET missing in .env');
 const express = require('express'), cors = require('cors'), helmet = require('helmet'), rate = require('express-rate-limit');
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
